@@ -14,7 +14,8 @@ list(APPEND CMAKE_MODULE_PATH "${pyhwloc_SOURCE_DIR}/cmake/")
 
 option(PYHWLOC_FETCH_HWLOC "Fetch hwloc from GitHub instead of using system version" OFF)
 option(PYHWLOC_HWLOC_V3 "Use v3 version of hwloc" ON)
-option(PYHWLOC_WITH_CUDA "Add CUDA-related components" ON)
+include(CMakeDependentOption)
+cmake_dependent_option(PYHWLOC_WITH_CUDA "Add CUDA-related components" ON "NOT APPLE" OFF)
 
 set(PYHWLOC_BUILD_HWLOC_CMAKE OFF)
 if(WIN32)

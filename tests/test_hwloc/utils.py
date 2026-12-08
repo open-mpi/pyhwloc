@@ -12,6 +12,7 @@ from typing import TypeGuard
 
 import pytest
 
+from pyhwloc import Topology
 from pyhwloc.hwloc.bitmap import (
     bitmap_alloc,
     bitmap_free,
@@ -34,7 +35,24 @@ def _skip_if_none(dev_obj: ObjPtr | None) -> TypeGuard[ObjPtr]:
 
 
 @fcache
-def has_nice_cap() -> bool:
+def has_binding_support(group: str, *operations: str) -> bool:
+    """Check whether all named hwloc support flags are set on this system.
+
+    Parameters
+    ----------
+    group :
+        Binding group, either ``cpubind`` or ``membind``.
+    *operations :
+        Names of support flags in the group, such as ``get_thread_cpubind``.
+
+    """
+    with Topology.from_this_system() as topo:
+        support = getattr(topo.get_support(), group)
+        return all(getattr(support, op) for op in operations)
+
+
+@fcache
+def can_get_membind() -> bool:
     hdl = topology_t(0)
     nodeset = bitmap_alloc()
     try:
@@ -42,7 +60,7 @@ def has_nice_cap() -> bool:
         topology_load(hdl)
         get_membind(hdl, nodeset, 0)
         return True
-    except PermissionError:
+    except (PermissionError, NotImplementedError):
         return False
     finally:
         bitmap_free(nodeset)

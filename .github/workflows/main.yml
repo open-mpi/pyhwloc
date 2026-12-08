@@ -176,6 +176,31 @@ jobs:
         # Path is set by the build_doc_xml.sh script.
         PYHWLOC_XML_PATH=/ws/xml make html
 
+  macOS-test:
+    name: macOS arm64 bundled hwloc v3
+    runs-on: macos-26
+    steps:
+    - uses: actions/checkout@v7.0.1
+      with:
+        ref: ${{ inputs.ref || github.ref }}
+    - uses: actions/setup-python@v7.1.0
+      with:
+        python-version: "3.14"
+        architecture: arm64
+    - name: Install native build dependencies
+      run: brew install cmake autoconf automake libtool pkgconf
+    - name: Build the pinned wheel
+      run: |
+        python -m pip wheel -v . --no-deps --wheel-dir dist \
+          --config-settings=fetch-hwloc=True --config-settings=build-dir="$RUNNER_TEMP/build"
+        test "$(git -C "$RUNNER_TEMP/build/_deps/hwloc-src" rev-parse HEAD)" = "$(cat dev/hwloc_version)"
+    - name: Test the installed arm64 wheel
+      run: |
+        python -m venv "$RUNNER_TEMP/wheel-test"
+        source "$RUNNER_TEMP/wheel-test/bin/activate"
+        python -m pip install pytest dist/pyhwloc-*-macosx_*_arm64.whl
+        python -I -m pytest -ra tests
+
   Windows-Wheel:
     uses: ./.github/workflows/windows-wheel.yml
     permissions:

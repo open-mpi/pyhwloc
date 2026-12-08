@@ -34,6 +34,8 @@ _lib_path = normpath(
 def _get_libname(name: str) -> str:
     if _IS_WINDOWS:
         return f"{name}.dll"
+    if sys.platform == "darwin":
+        return f"lib{name}.dylib"
     return f"lib{name}.so"
 
 
