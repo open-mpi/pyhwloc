@@ -8,10 +8,10 @@
       <object type="Bridge">
         <object type="Bridge">
           <object type="PCIDev">
-            <object type="OSDev"/>
+            <object type="OSDev" osdev_type="4"/>
           </object>
           <object type="PCIDev">
-            <object type="OSDev"/>
+            <object type="OSDev" osdev_type="4"/>
           </object>
         </object>
         <object type="Bridge"/>

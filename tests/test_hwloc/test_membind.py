@@ -28,7 +28,7 @@ from pyhwloc.hwloc.libc import free as cfree
 from pyhwloc.hwloc.libc import malloc as cmalloc
 
 from .test_core import Topology
-from .utils import has_nice_cap
+from .utils import can_get_membind, has_binding_support
 
 DFT_POLICY = (
     MemBindPolicy.FIRSTTOUCH
@@ -39,7 +39,7 @@ DFT_POLICY = (
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap(), reason="Running in a sandboxed environment."
+    condition=not can_get_membind(), reason="Memory binding is unavailable."
 )
 def test_membind() -> None:
     """Test the set_membind function with different policies and flags."""
@@ -80,8 +80,8 @@ def test_membind() -> None:
 
 
 @pytest.mark.xfail(
-    "Linux" == platform.system(),
-    reason="HwLoc not implemented.",
+    not has_binding_support("membind", "set_proc_membind", "get_proc_membind"),
+    reason="Process memory binding is unavailable.",
     raises=NotImplementedError,
 )
 def test_proc_membind() -> None:
@@ -117,8 +117,8 @@ def test_proc_membind() -> None:
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap() or "Windows" == platform.system(),
-    reason="Running in a sandboxed environment or on Windows.",
+    condition=not can_get_membind() or "Windows" == platform.system(),
+    reason="Area memory binding is unavailable.",
 )
 def test_area_membind() -> None:
     topo = Topology()

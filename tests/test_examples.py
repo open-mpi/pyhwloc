@@ -10,14 +10,14 @@ import pytest
 
 from pyhwloc.hwloc.lib import normpath
 
-from .test_hwloc.utils import has_gpu, has_nice_cap
+from .test_hwloc.utils import can_get_membind, has_gpu
 
 tests_dir = Path(normpath(__file__)).parent
 demo_dir = tests_dir.parent / "examples"
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap(), reason="Running in a sandboxed environment."
+    condition=not can_get_membind(), reason="Memory binding is unavailable."
 )
 def test_intro_low_level() -> None:
     script = os.path.join(demo_dir, "intro_low_level.py")
@@ -39,7 +39,7 @@ def test_list_gpus() -> None:
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap(), reason="Running in a sandboxed environment."
+    condition=not can_get_membind(), reason="Memory binding is unavailable."
 )
 def test_membind() -> None:
     script = os.path.join(demo_dir, "membind.py")

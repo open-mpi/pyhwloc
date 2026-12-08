@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pyhwloc import from_this_system
+from pyhwloc import from_synthetic, from_this_system
 from pyhwloc.bitmap import Bitmap
 from pyhwloc.hwobject import ObjType
 from pyhwloc.memattrs import MemAttrFlag, MemAttrId
@@ -42,7 +42,7 @@ def test_get_memattrs() -> None:
 
 
 def test_memattrs_setter() -> None:
-    with from_this_system().set_all_types_filter(TypeFilter.KEEP_ALL) as topo:
+    with from_synthetic("node:1 core:2 pu:1") as topo:
         memattrs = topo.get_memattrs()
         attr = memattrs.get(MemAttrId.BANDWIDTH)
         assert attr.name == "Bandwidth"
@@ -74,7 +74,7 @@ def test_memattrs_setter() -> None:
 
 
 def test_memattrs_find_best() -> None:
-    with from_this_system().set_all_types_filter(TypeFilter.KEEP_ALL) as topo:
+    with from_synthetic("node:1 core:2 pu:1") as topo:
         memattrs = topo.get_memattrs()
 
         attr = memattrs.register(

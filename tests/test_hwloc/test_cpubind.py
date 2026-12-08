@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import platform
 import threading
 
 import pytest
@@ -30,6 +29,7 @@ from pyhwloc.hwloc.core import (
 from pyhwloc.hwloc.sched import cpuset_to_sched_affinity
 
 from .test_core import Topology
+from .utils import has_binding_support
 
 ##################################
 # CPU binding functions
@@ -68,12 +68,20 @@ def run_cpubind(flags: int) -> None:
     bitmap_free(test_cpuset)
 
 
+@pytest.mark.skipif(
+    not has_binding_support("cpubind", "get_thisproc_cpubind", "set_thisproc_cpubind"),
+    reason="Process CPU binding is unavailable.",
+)
 def test_cpubind() -> None:
     run_cpubind(0)  # The most portable way
     # Not so portable?
     run_cpubind(CpuBindFlags.STRICT)
 
 
+@pytest.mark.skipif(
+    not has_binding_support("cpubind", "get_thread_cpubind", "set_thread_cpubind"),
+    reason="Thread CPU binding is unavailable.",
+)
 def test_thread_cpubind() -> None:
     topo = Topology()
 
@@ -114,8 +122,10 @@ def test_thread_cpubind() -> None:
 
 
 @pytest.mark.xfail(
-    "Windows" == platform.system(),
-    reason="HwLoc not implemented.",
+    not has_binding_support(
+        "cpubind", "get_thisproc_last_cpu_location", "get_proc_last_cpu_location"
+    ),
+    reason="Process CPU location is unavailable.",
     raises=NotImplementedError,
 )
 def test_get_last_cpu_location() -> None:

@@ -85,6 +85,7 @@ from pyhwloc.hwloc.core import (
     topology_set_components,
     topology_set_flags,
     topology_set_io_types_filter,
+    topology_set_synthetic,
     topology_set_xmlbuffer,
     topology_t,
     type_sscanf,
@@ -123,9 +124,13 @@ def test_compare_types() -> None:
 
 
 class Topology:
-    def __init__(self, filters: list[TypeFilter] = []) -> None:
+    def __init__(
+        self, filters: list[TypeFilter] = [], *, synthetic: str | None = None
+    ) -> None:
         self.hdl = topology_t()
         topology_init(self.hdl)
+        if synthetic is not None:
+            topology_set_synthetic(self.hdl, synthetic)
         if filters:
             for f in filters:
                 topology_set_io_types_filter(self.hdl, f)
@@ -247,7 +252,7 @@ def test_get_nbobjs_by_depth() -> None:
 
 
 def test_get_type_or_above_depth() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="package:1 core:2 pu:1")
 
     # Test with common types
     core_depth = get_type_or_above_depth(topo.hdl, ObjType.CORE)
@@ -261,7 +266,7 @@ def test_get_type_or_above_depth() -> None:
 
 
 def test_get_type_or_below_depth() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="package:1 core:2 pu:1")
 
     # Test with machine type - should find machine or something below it
     machine_depth = get_type_or_below_depth(topo.hdl, ObjType.MACHINE)
@@ -508,7 +513,7 @@ def test_topology_export_xmlbuffer() -> None:
 
 
 def test_topology_export_synthetic() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="package:1 core:2 pu:1")
     buf = bytearray(1024)
     c_buf = (ctypes.c_char * len(buf)).from_buffer(buf)
 
@@ -535,7 +540,7 @@ def test_cpukinds_get_info() -> None:
 
 @pytest.mark.skipif(condition=not _IS_V3, reason="Not implemented for V2.")
 def test_cpukinds_register_and_get_functions() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="core:2 pu:1")
 
     # Get initial number of CPU kinds
     initial_nr_kinds = cpukinds_get_nr(topo.hdl)
@@ -587,7 +592,7 @@ def test_cpukinds_register_and_get_functions() -> None:
 
 @pytest.mark.skipif(condition=not _IS_V3, reason="Not implemented for V2.")
 def test_cpukinds_register_empty_infos() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="core:2 pu:1")
 
     # Get initial number of CPU kinds
     initial_nr_kinds = cpukinds_get_nr(topo.hdl)
@@ -676,7 +681,7 @@ def test_obj_set_subtype() -> None:
 
 
 def test_get_cache_type_depth() -> None:
-    topo = Topology()
+    topo = Topology(synthetic="l1dcache:2 core:1 pu:1")
 
     # Test getting cache type depth for different cache levels and types
 

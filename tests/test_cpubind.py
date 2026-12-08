@@ -14,10 +14,14 @@ from pyhwloc.bitmap import Bitmap
 from pyhwloc.hwobject import ObjType
 from pyhwloc.topology import CpuBindFlags
 
+from .test_hwloc.utils import has_binding_support
+
 
 @pytest.mark.skipif(
-    "Windows" == platform.system(),
-    reason="HwLoc not implemented.",
+    not has_binding_support(
+        "cpubind", "get_proc_last_cpu_location", "get_thisproc_last_cpu_location"
+    ),
+    reason="Process CPU location is unavailable.",
 )
 def test_get_proc_last_cpu_loc() -> None:
     def run(topo: Topology, flags: int) -> None:
@@ -48,6 +52,16 @@ def test_get_proc_last_cpu_loc() -> None:
             run(topo, CpuBindFlags.THREAD)
 
 
+@pytest.mark.skipif(
+    not has_binding_support(
+        "cpubind",
+        "get_thisproc_cpubind",
+        "set_thisproc_cpubind",
+        "get_proc_cpubind",
+        "set_proc_cpubind",
+    ),
+    reason="Process CPU binding is unavailable.",
+)
 def test_cpubind() -> None:
     with Topology.from_this_system() as topo:
         # cpu_bind
@@ -91,6 +105,10 @@ def test_cpubind() -> None:
             topo.set_proc_cpubind(invalid_pid, set([0]))
 
 
+@pytest.mark.skipif(
+    not has_binding_support("cpubind", "get_thread_cpubind", "set_thread_cpubind"),
+    reason="Thread CPU binding is unavailable.",
+)
 def test_thread_cpubind() -> None:
     with Topology.from_this_system() as topo:
         thread_id = threading.get_ident()

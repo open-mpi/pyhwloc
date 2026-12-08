@@ -96,13 +96,28 @@ if(PYHWLOC_FETCH_HWLOC)
     set(HWLOC_LIBRARY ${PYHWLOC_OUTPUT_DIR}/lib/hwloc.lib)
     set(HWLOC_INCLUDE_DIR ${PYHWLOC_OUTPUT_DIR}/include/)
   else()
+    set(HWLOC_LIBRARY ${PYHWLOC_OUTPUT_DIR}/lib/libhwloc${CMAKE_SHARED_LIBRARY_SUFFIX})
+    set(HWLOC_INCLUDE_DIR ${PYHWLOC_OUTPUT_DIR}/include)
+    # Hatch removes the headers after packaging. Reinstall them on the next build.
     add_custom_command(
-      OUTPUT ${PYHWLOC_OUTPUT_DIR}/lib/libhwloc.so
+      OUTPUT ${HWLOC_LIBRARY} ${HWLOC_INCLUDE_DIR}/hwloc.h
       COMMAND make -j${nproc} install WORKING_DIRECTORY ${hwloc_BINARY_DIR}
+      VERBATIM
     )
-    add_custom_target(install_hwloc DEPENDS ${PYHWLOC_OUTPUT_DIR}/lib/libhwloc.so)
-    set(HWLOC_LIBRARY ${PYHWLOC_OUTPUT_DIR}/lib/libhwloc.so)
-    set(HWLOC_INCLUDE_DIR ${PYHWLOC_OUTPUT_DIR}/include/)
+    if(APPLE)
+      # libtool embeds the install prefix. Set a relocatable ID before linking the wrapper.
+      add_custom_command(OUTPUT ${HWLOC_LIBRARY} APPEND
+        COMMAND ${CMAKE_INSTALL_NAME_TOOL} -id @rpath/libhwloc.dylib ${HWLOC_LIBRARY}
+        COMMAND codesign --force --sign - ${HWLOC_LIBRARY}
+      )
+    endif()
+    add_custom_target(install_hwloc DEPENDS ${HWLOC_LIBRARY} ${HWLOC_INCLUDE_DIR}/hwloc.h)
+  endif()
+
+  if(APPLE)
+    set(PYHWLOC_INSTALL_RPATH "@loader_path/lib")
+  else()
+    set(PYHWLOC_INSTALL_RPATH "$ORIGIN/lib")
   endif()
 
   set(HWLOC_ROOT ${PYHWLOC_OUTPUT_DIR})
@@ -150,7 +165,7 @@ foreach(lib IN LISTS PYHWLOC_LIBS)
   generate_export_header(${lib})
   if(PYHWLOC_FETCH_HWLOC)
     set_target_properties(${lib} PROPERTIES
-      INSTALL_RPATH "$ORIGIN/lib"
+      INSTALL_RPATH "${PYHWLOC_INSTALL_RPATH}"
       INSTALL_RPATH_USE_LINK_PATH OFF
       BUILD_RPATH_USE_ORIGIN ON)
     add_dependencies(${lib} install_hwloc)

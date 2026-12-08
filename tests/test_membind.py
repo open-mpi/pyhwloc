@@ -13,7 +13,8 @@ from pyhwloc import Topology
 from pyhwloc.bitmap import Bitmap
 from pyhwloc.topology import MemBindFlags, MemBindPolicy
 
-from .test_hwloc.test_membind import DFT_POLICY, has_nice_cap
+from .test_hwloc.test_membind import DFT_POLICY
+from .test_hwloc.utils import can_get_membind
 
 
 def reset(orig_cpuset: Bitmap, topo: Topology) -> None:
@@ -46,7 +47,7 @@ def worker_1(exp: MemBindFlags) -> bool:
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap(), reason="Running in a sandboxed environment."
+    condition=not can_get_membind(), reason="Memory binding is unavailable."
 )
 def test_membind() -> None:
     with Topology.from_this_system() as topo:
@@ -143,7 +144,7 @@ def test_membind() -> None:
 
 
 @pytest.mark.skipif(
-    condition=not has_nice_cap(), reason="Running in a sandboxed environment."
+    condition=not can_get_membind(), reason="Memory binding is unavailable."
 )
 def test_area_membind() -> None:
     kb = 64
