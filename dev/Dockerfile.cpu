@@ -1,15 +1,12 @@
-# Stage 1: Builder stage with doxygen and build dependencies
-FROM condaforge/miniforge3:25.3.1-0 AS builder
-ARG HWLOC_MAJOR
+FROM condaforge/miniforge3:26.9.4-2 AS base
 ARG TARGETARCH
 
-RUN set -x \
-    # basic dependencies
-    apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/3bf863cc.pub && \
-    apt-get update && apt-get upgrade -y && \
-    apt install pkg-config -y
+RUN apt-get update && apt-get upgrade -y && apt-get install -y pkg-config
 
 RUN mkdir ws
+
+# Stage 1: Builder stage with doxygen and build dependencies
+FROM base AS builder
 
 COPY pyhwloc_ext_dev.yml pyhwloc_ext_aarch_dev.yml ws/
 
@@ -20,31 +17,31 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then \
     fi && \
     rm -f ws/pyhwloc_ext_*.yml
 
-RUN mamba env update -n base -f ws/pyhwloc_dev.yml -v && mamba clean --all --yes
+RUN conda env update -n base -f ws/pyhwloc_dev.yml && conda clean --all --yes
 
 RUN \
     cd /ws && \
     git clone https://github.com/doxygen/doxygen.git && \
     cd doxygen && git checkout d49be63057d71f487312f43339516bc92cc685fa && cd -
 
-COPY hwloc_version ws/hwloc_version
-COPY hwloc_version_v2 ws/hwloc_version_v2
-COPY clone_hwloc.sh ws/clone_hwloc.sh
-
-RUN \
-    cd /ws/ && ./clone_hwloc.sh
-
-SHELL ["mamba", "run", "--no-capture-output", "-n", "base", "/bin/bash", "-c"]
+SHELL ["mamba", "run", "-n", "base", "/bin/bash", "-c"]
 
 COPY install_doxygen.sh ws/install_doxygen.sh
-COPY install_hwloc.sh ws/install_hwloc.sh
-COPY build_doc_xml.sh ws/build_doc_xml.sh
 
 # Build and install doxygen (needed for hwloc documentation)
 RUN \
     cd /ws/ && \
     echo "con: CONDA_ENV ${CONDA_PREFIX}" && \
     ./install_doxygen.sh
+
+ARG HWLOC_MAJOR
+COPY hwloc_version ws/hwloc_version
+COPY hwloc_version_v2 ws/hwloc_version_v2
+COPY clone_hwloc.sh ws/clone_hwloc.sh
+RUN cd /ws/ && ./clone_hwloc.sh
+
+COPY install_hwloc.sh ws/install_hwloc.sh
+COPY build_doc_xml.sh ws/build_doc_xml.sh
 
 # Build and install hwloc with documentation
 RUN \
@@ -53,15 +50,7 @@ RUN \
     ./build_doc_xml.sh
 
 # Stage 2: Final runtime stage without doxygen and its build dependencies
-FROM condaforge/miniforge3:25.3.1-0
-ARG TARGETARCH
-
-RUN set -x \
-    apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/3bf863cc.pub && \
-    apt-get update && apt-get upgrade -y && \
-    apt install pkg-config -y
-
-RUN mkdir ws
+FROM base
 
 COPY pyhwloc_dev.yml pyhwloc_aarch_dev.yml ws/
 
@@ -71,7 +60,7 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then \
         rm ws/pyhwloc_aarch_dev.yml; \
     fi
 
-RUN mamba env update -n base -f ws/pyhwloc_dev.yml -v && mamba clean --all --yes
+RUN conda env update -n base -f ws/pyhwloc_dev.yml && conda clean --all --yes
 
 # Copy the document from the builder stage
 COPY --from=builder /ws/xml /ws/xml
