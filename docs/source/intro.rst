@@ -46,6 +46,7 @@ Supported platforms:
 
 - Linux distributions, tested with latest Ubuntu LTS.
 - Latest Windows.
+- Latest MacOS.
 
 The binaries on PyPI have optional support for CUDA 13 plugins.
 
