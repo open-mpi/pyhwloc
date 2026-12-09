@@ -202,6 +202,13 @@ def run_pickling(original: Topology) -> None:
             (obj.type, obj.arity, obj.cpuset)
             for obj in original.iter_all_breadth_first()
         ]
+        for node, restored_node in zip(
+            original.iter_numa_nodes(), restored.iter_numa_nodes(), strict=True
+        ):
+            assert restored_node.os_index == node.os_index
+            assert restored_node.local_memory == node.local_memory
+            assert node.parent is not None and restored_node.parent is not None
+            assert restored_node.parent.gp_index == node.parent.gp_index
     finally:
         if restored is not None:
             restored.destroy()
