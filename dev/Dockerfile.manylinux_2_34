@@ -34,19 +34,14 @@ RUN \
     dnf install cuda-nvcc-${CUDA_VERSION} cuda-cudart-devel-${CUDA_VERSION} cuda-nvml-devel-${CUDA_VERSION} cuda-compat-${CUDA_VERSION} cuda-driver-devel-${CUDA_VERSION} -y && \
     rm -rf /var/cache/dnf
 
+ARG MINIFORGE_VERSION=26.9.4-2
 RUN \
-    case $TARGETPLATFORM in \
-        linux/amd64)        \
-            wget -nv -O miniforge3.sh https://github.com/conda-forge/miniforge/releases/download/25.11.0-1/Miniforge3-25.11.0-1-Linux-x86_64.sh \
-            ;;              \
-        linux/arm64)        \
-            wget -nv -O miniforge3.sh https://github.com/conda-forge/miniforge/releases/download/25.11.0-1/Miniforge3-25.11.0-1-Linux-aarch64.sh \
-            ;;              \
-        *)                  \
-            echo "Invalid platform." \
-            exit -1         \
-            ;;              \
-    esac
+    case "$TARGETPLATFORM" in \
+        linux/amd64) arch=x86_64 ;; \
+        linux/arm64) arch=aarch64 ;; \
+        *) echo "Unsupported platform: $TARGETPLATFORM" >&2; exit 1 ;; \
+    esac && \
+    wget -nv -O miniforge3.sh "https://github.com/conda-forge/miniforge/releases/download/${MINIFORGE_VERSION}/Miniforge3-${MINIFORGE_VERSION}-Linux-${arch}.sh"
 
 RUN \
     bash miniforge3.sh -b -p /opt/miniforge
