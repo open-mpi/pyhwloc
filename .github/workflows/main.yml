@@ -176,6 +176,13 @@ jobs:
         # Path is set by the build_doc_xml.sh script.
         PYHWLOC_XML_PATH=/ws/xml make html
 
+  macOS-test:
+    uses: ./.github/workflows/macos-wheel.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ inputs.ref || github.ref }}
+
   Windows-Wheel:
     uses: ./.github/workflows/windows-wheel.yml
     permissions:

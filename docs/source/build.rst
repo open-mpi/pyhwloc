@@ -12,8 +12,8 @@ release yet.
 Requirements
 ============
 
-We only support the latest (> 2.12) hwloc. In addition to the basic hwloc, we have
-integration with CUDA-related hwloc features and hence, the CTK is required.
+We only support the latest (> 2.12) hwloc. Builds that enable CUDA integration
+require the CUDA Toolkit.
 
 Building PyHwloc from Source
 ============================
@@ -103,8 +103,7 @@ A complete list of options available for the ``--config-settings=``:
   installation.
 - ``fetch-hwloc=True`` to build the fat wheel.
 - ``hwloc-v3=False`` to use v2 instead.
-- ``with-cuda=False`` to build pyhwloc without CUDA plugins. This is used for building
-  document in a minimum environment and is not tested for other purposes.
+- ``with-cuda=False`` to build pyhwloc without CUDA plugins on Linux or Windows.
 - ``debug=True`` to build with debug symbols and without optimizations
   (``CMAKE_BUILD_TYPE=Debug``). This is useful for debugging issues in pyhwloc or hwloc.
 

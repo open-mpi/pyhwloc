@@ -61,6 +61,17 @@ and opens a pull request only when ``dev/hwloc_version`` changes, then builds
 the updated test and wheel images, uploads wheel artifacts, and runs the normal
 CI tests against the bump branch.
 
+Publishing to TestPyPI and PyPI
+-------------------------------
+
+1. In GitHub Actions, select ``Publish to TestPyPI`` and choose ``Run workflow``.  Enter
+   the release tag in the ``ref`` field. For a trial build, you can leave this field empty
+   to use the branch or tag selected in the workflow form.
+2. Check the release on TestPyPI. The workflow publishes the source distribution and the
+   Linux, Windows, and macOS arm64 wheels after all build jobs succeed.
+3. To release the tested revision, manually run ``Publish to PyPI`` with the same release
+   tag in its required ``ref`` field.
+
 Building Images Locally
 -----------------------
 

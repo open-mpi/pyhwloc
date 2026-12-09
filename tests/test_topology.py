@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import os
 import pickle
-import platform
 
 import pytest
 
@@ -20,6 +19,8 @@ from pyhwloc.topology import (
     TopologyFlags,
     TypeFilter,
 )
+
+SAMPLE_OSDEV = os.path.join(os.path.dirname(normpath(__file__)), "sample_osdev.xml")
 
 
 def test_context_manager_current_system() -> None:
@@ -194,8 +195,20 @@ def run_pickling(original: Topology) -> None:
         assert restored.is_loaded
         assert restored.depth == original.depth
 
-        # Verify topologies have same structure by comparing exports
-        assert restored.export_synthetic(0) == original.export_synthetic(0)
+        assert [
+            (obj.type, obj.arity, obj.cpuset)
+            for obj in restored.iter_all_breadth_first()
+        ] == [
+            (obj.type, obj.arity, obj.cpuset)
+            for obj in original.iter_all_breadth_first()
+        ]
+        for node, restored_node in zip(
+            original.iter_numa_nodes(), restored.iter_numa_nodes(), strict=True
+        ):
+            assert restored_node.os_index == node.os_index
+            assert restored_node.local_memory == node.local_memory
+            assert node.parent is not None and restored_node.parent is not None
+            assert restored_node.parent.gp_index == node.parent.gp_index
     finally:
         if restored is not None:
             restored.destroy()
@@ -276,18 +289,15 @@ def test_get_nbobjs_by_type_with_filter() -> None:
         assert topo.n_cpus() > 0
         assert topo.n_cores() >= 0
 
-    if platform.system() == "Windows":
-        pytest.skip("Skipping OS device test on Windows.")
-
-    with Topology.from_this_system().set_io_types_filter(
+    with Topology.from_xml_file(SAMPLE_OSDEV).set_io_types_filter(
         type_filter=TypeFilter.KEEP_IMPORTANT
     ) as topo:
-        assert topo.get_nbobjs_by_type(ObjType.OS_DEVICE) > 0
+        assert topo.get_nbobjs_by_type(ObjType.OS_DEVICE) == 2
 
-    with Topology.from_this_system().set_all_types_filter(
+    with Topology.from_xml_file(SAMPLE_OSDEV).set_all_types_filter(
         TypeFilter.KEEP_IMPORTANT
     ) as topo:
-        assert topo.get_nbobjs_by_type(ObjType.OS_DEVICE) > 0
+        assert topo.get_nbobjs_by_type(ObjType.OS_DEVICE) == 2
 
 
 def test_object_iteration() -> None:
@@ -342,10 +352,7 @@ def test_object_iteration() -> None:
 
 
 def test_find_io_devices() -> None:
-    sample_osdev_path = os.path.join(
-        os.path.dirname(normpath(__file__)), "sample_osdev.xml"
-    )
-    with Topology.from_xml_file(sample_osdev_path).set_io_types_filter(
+    with Topology.from_xml_file(SAMPLE_OSDEV).set_io_types_filter(
         TypeFilter.KEEP_ALL
     ) as topo:
         for pci in topo.iter_pci_devices():

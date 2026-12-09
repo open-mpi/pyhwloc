@@ -34,6 +34,8 @@ _lib_path = normpath(
 def _get_libname(name: str) -> str:
     if _IS_WINDOWS:
         return f"{name}.dll"
+    if sys.platform == "darwin":
+        return f"lib{name}.dylib"
     return f"lib{name}.so"
 
 
@@ -48,7 +50,7 @@ if os.path.exists(_search_name):
     _hwloc_lib_name = _search_name
 else:
     # Dynamically find hwloc library at runtime
-    found = find_library(_get_libname("hwloc"))
+    found = find_library("hwloc")
     if found is None:
         raise ImportError("hwloc library not found.")
 

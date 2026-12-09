@@ -244,5 +244,5 @@ class CMakeBuildHook(BuildHookInterface):
         for dirpath, dirnames, filenames in os.walk(os.path.join(lib_dir, libdir_name)):
             for f in filenames:
                 path = os.path.join(dirpath, f)
-                if not path.endswith(".so") and not path.endswith(".dll"):
+                if not path.endswith((".so", ".dll", ".dylib")):
                     os.remove(path)
