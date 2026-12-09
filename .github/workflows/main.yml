@@ -200,6 +200,13 @@ jobs:
         source "$RUNNER_TEMP/wheel-test/bin/activate"
         python -m pip install pytest dist/pyhwloc-*-macosx_*_arm64.whl
         python -I -m pytest -ra tests
+    - name: Upload macOS arm64 wheel
+      uses: actions/upload-artifact@v7
+      with:
+        name: macOS-arm64-wheel
+        path: dist/pyhwloc-*-macosx_*_arm64.whl
+        if-no-files-found: error
+        retention-days: 7
 
   Windows-Wheel:
     uses: ./.github/workflows/windows-wheel.yml
