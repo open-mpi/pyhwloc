@@ -24,11 +24,19 @@ jobs:
     with:
       ref: ${{ inputs.ref }}
 
+  build-macos-wheel:
+    uses: ./.github/workflows/macos-wheel.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ inputs.ref }}
+
   publish-pypi:
     name: Publish to PyPI
     needs:
       - build-wheels
       - build-windows-wheels
+      - build-macos-wheel
     if: ${{ github.repository == 'open-mpi/pyhwloc' }}
     runs-on: ubuntu-latest
     permissions:
