@@ -64,17 +64,16 @@ if(PYHWLOC_FETCH_HWLOC)
       execute_process(
         COMMAND ${hwloc_SOURCE_DIR}/autogen.sh WORKING_DIRECTORY ${hwloc_SOURCE_DIR}
       )
-      # Set compiler flags based on build type
+      set(hwloc_configure_args
+        --enable-plugins
+        "--prefix=${PYHWLOC_OUTPUT_DIR}"
+        HWLOC_LDFLAGS=-avoid-version  # Bundle an unversioned shared library.
+      )
       if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        set(HWLOC_CFLAGS "CFLAGS=-g -O0")
-        set(HWLOC_CXXFLAGS "CXXFLAGS=-g -O0")
-      else()
-        set(HWLOC_CFLAGS "")
-        set(HWLOC_CXXFLAGS "")
+        list(APPEND hwloc_configure_args "CFLAGS=-g -O0" "CXXFLAGS=-g -O0")
       endif()
       execute_process(
-        # Use avoid version to NOT create versioned sonames like: libhwloc.so.0.0.0
-        COMMAND ${hwloc_SOURCE_DIR}/configure --enable-plugins --prefix=${PYHWLOC_OUTPUT_DIR} HWLOC_LDFLAGS=-avoid-version ${HWLOC_CFLAGS} ${HWLOC_CXXFLAGS}
+        COMMAND ${hwloc_SOURCE_DIR}/configure ${hwloc_configure_args}
         WORKING_DIRECTORY ${hwloc_BINARY_DIR}
       )
     endif()
@@ -121,46 +120,35 @@ if(PYHWLOC_FETCH_HWLOC)
   endif()
 
   set(HWLOC_ROOT ${PYHWLOC_OUTPUT_DIR})
-  set_target_properties(pyhwloc PROPERTIES
-    # Do not add anything outside of the package
-    INSTALL_RPATH_USE_LINK_PATH OFF
-    # Do not add system toolchain path
-    INSTALL_REMOVE_ENVIRONMENT_RPATH ON
-    # Use relative path
-    BUILD_RPATH_USE_ORIGIN ON)
+  set_target_properties(pyhwloc PROPERTIES INSTALL_REMOVE_ENVIRONMENT_RPATH ON)
 else()
   find_package(hwloc REQUIRED)
 endif()
 
 message(STATUS "HWLOC_LIBRARY: ${HWLOC_LIBRARY}")
 
-target_link_libraries(pyhwloc PRIVATE ${HWLOC_LIBRARY})
-target_include_directories(pyhwloc PRIVATE ${HWLOC_INCLUDE_DIR})
 list(APPEND PYHWLOC_LIBS pyhwloc)
 
 if(PYHWLOC_WITH_CUDA)
   find_package(CUDAToolkit REQUIRED COMPONENTS nvml cuda_driver cudart_static)
 
   add_library(pyhwloc_cuda SHARED src/ext/cudr.c)
-  target_link_libraries(pyhwloc_cuda PRIVATE CUDA::cuda_driver ${HWLOC_LIBRARY})
-  target_include_directories(pyhwloc_cuda PRIVATE ${HWLOC_INCLUDE_DIR})
-  list(APPEND PYHWLOC_LIBS pyhwloc_cuda)
+  target_link_libraries(pyhwloc_cuda PRIVATE CUDA::cuda_driver)
 
   add_library(pyhwloc_cudart SHARED src/ext/cudart.c)
-  target_link_libraries(pyhwloc_cudart PRIVATE CUDA::cudart_static ${HWLOC_LIBRARY})
-  target_include_directories(pyhwloc_cudart PRIVATE ${HWLOC_INCLUDE_DIR})
-  list(APPEND PYHWLOC_LIBS pyhwloc_cudart)
+  target_link_libraries(pyhwloc_cudart PRIVATE CUDA::cudart_static)
 
   add_library(pyhwloc_nvml SHARED src/ext/nvml.c)
-  target_link_libraries(pyhwloc_nvml PRIVATE CUDA::nvml ${HWLOC_LIBRARY})
-  target_include_directories(pyhwloc_nvml PRIVATE ${HWLOC_INCLUDE_DIR})
-  list(APPEND PYHWLOC_LIBS pyhwloc_nvml)
+  target_link_libraries(pyhwloc_nvml PRIVATE CUDA::nvml)
+
+  list(APPEND PYHWLOC_LIBS pyhwloc_cuda pyhwloc_cudart pyhwloc_nvml)
 endif()
 
 include(GenerateExportHeader)
 
 foreach(lib IN LISTS PYHWLOC_LIBS)
-  target_include_directories(${lib} PRIVATE ${pyhwloc_BINARY_DIR})
+  target_link_libraries(${lib} PRIVATE ${HWLOC_LIBRARY})
+  target_include_directories(${lib} PRIVATE ${HWLOC_INCLUDE_DIR} ${pyhwloc_BINARY_DIR})
   # One header for each shared object as Windows distinguishes import and export.
   generate_export_header(${lib})
   if(PYHWLOC_FETCH_HWLOC)
